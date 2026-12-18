@@ -39,9 +39,25 @@ jobs:
           python3 scripts/patch_android.py
           npx cap sync android
 
-      - name: Zbuduj APK
+      - name: Lustro Maven Central (omija limity 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          allprojects {
+            buildscript { repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } } }
+            repositories { maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+          }
+          EOF
+
+      - name: Zbuduj APK (do 3 prób)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            echo "Próba $i nieudana, czekam i ponawiam"
+            sleep 45
+          done
+          exit 1
 
       - name: Nazwa pliku
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Apogeum.apk
