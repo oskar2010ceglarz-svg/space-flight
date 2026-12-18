@@ -172,7 +172,7 @@ export function newState() {
   };
 }
 
-const MAXRATE = 1.25;
+const MAXRATE = 0.9;
 
 function updateAttitude(s, dt, c) {
   if (s.landed && s.throttle <= 0.001) return;
