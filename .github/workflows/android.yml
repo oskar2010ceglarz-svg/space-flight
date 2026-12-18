@@ -1,0 +1,61 @@
+name: Zbuduj APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Zależności
+        run: npm ci
+
+      - name: Test fizyki (start, orbita, Księżyc, lądowanie)
+        run: npm run test:sim | tail -5
+
+      - name: Zbuduj grę
+        run: npm run build
+
+      - name: Projekt Androida
+        run: |
+          npx cap add android
+          python3 scripts/patch_android.py
+          npx cap sync android
+
+      - name: Zbuduj APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Nazwa pliku
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Apogeum.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Apogeum-apk
+          path: Apogeum.apk
+
+      - name: Wydanie z plikiem APK do pobrania
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Apogeum, wersja ${{ github.run_number }}
+          body: Pobierz plik Apogeum.apk na telefon z Androidem i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł).
+          files: Apogeum.apk
+          make_latest: true

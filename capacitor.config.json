@@ -1,0 +1,10 @@
+{
+  "appId": "pl.apogeum.gra",
+  "appName": "Apogeum",
+  "webDir": "dist",
+  "backgroundColor": "#05060d",
+  "android": {
+    "backgroundColor": "#05060d",
+    "allowMixedContent": false
+  }
+}
